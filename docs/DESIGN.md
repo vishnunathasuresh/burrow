@@ -20,4 +20,4 @@ Short, finite fades/size changes and spring-free calm transitions; system animat
 
 ## Assets
 
-Supplied PNGs are preserved byte-for-byte in assets/brand/originals. The app's small vector arch is a simplified native interpretation for legibility, not a claim of a production-ready traced logo. Final launcher export and physical-device motion review remain polish work.
+Supplied PNGs are preserved byte-for-byte in assets/brand/originals. Adaptive and density-specific launcher icons come directly from the user-supplied starter; assets/icon.png preserves its foreground export. The in-app small Canvas arch adapts the starter's native mark for legibility. Physical-device motion and final icon legibility review remain polish work.

@@ -9,3 +9,6 @@ local.properties
 captures/
 artifacts/
 *.hprof
+.env
+.env.*
+!.env.example

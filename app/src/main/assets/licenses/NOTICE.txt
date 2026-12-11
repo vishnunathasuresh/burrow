@@ -1,0 +1,3 @@
+Burrow is GPL-3.0-only. Source and corresponding build files: https://github.com/vishnunathasuresh/burrow
+
+Bundled components: AndroidX (Compose, Navigation, Room, Lifecycle, DataStore), Kotlin and kotlinx libraries, OkHttp/Okio and Coil: Apache-2.0; upstream notices remain applicable. Manrope: SIL OFL, see Manrope-OFL.txt. Lora: SIL OFL, see Lora-OFL.txt. Burrow launcher artwork and starter treatments were supplied by the project owner. External book covers/metadata retain their source rights. Complete dependency provenance is in docs/PROVIDERS.md at the source repository.

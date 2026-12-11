@@ -4,7 +4,9 @@
   <application
     android:name=".BurrowApplication"
     android:allowBackup="false"
-    android:icon="@drawable/ic_burrow"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    android:icon="@mipmap/ic_launcher"
+    android:roundIcon="@mipmap/ic_launcher_round"
     android:label="@string/app_name"
     android:supportsRtl="true"
     android:theme="@style/Theme.Burrow"

@@ -4,6 +4,7 @@ Read README.md and docs/{PRODUCT,ARCHITECTURE,DESIGN,PROVIDERS,ROADMAP}.md befor
 
 - Keep main releasable. Use a feature/integration branch per subsystem, focused commits and PRs; merge verified work to main. Maximum three active unmerged PRs.
 - One primary implementation agent by default; delegate only independent work. Maximum two concurrent implementation agents. Preserve others' changes.
+- The user now requests large independent work packages for Luna (`gpt-6-luna`), Terra (`gpt-6.1-terra`) for complex work/review, and Sol 6.1 (`gpt-6.1-sol`) for fixes and workflow design. Check availability; never silently substitute a different model.
 - Use Kotlin/Compose, native Android interaction and the Gradle version catalogue. Use ui-sdk only if the user explicitly asks.
 - Real metadata in production. Fixtures belong only in tests/previews. Books exist independently of files. Never fabricate series order, ratings, available editions or catalogue rankings.
 - Personal state stays local. No mandatory account/server, bundled private credentials, analytics, automatic cloud backup or untrusted code loading.

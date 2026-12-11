@@ -1,12 +1,14 @@
 # burrow
 
+<img src="assets/icon.png" width="64" height="64" alt="Burrow arch logo">
+
 A quiet place for literature. Native Android, catalogue first, personal by default.
 
 Burrow is in its first foundation milestone: real Open Library discovery, cover-led catalogues, book details, a local readlist and provider-backed series. A saved book does not require a downloaded file. Reading, downloads, audio and optional Hardcover integration follow in bounded milestones; see [roadmap](docs/ROADMAP.md).
 
 ## Build
 
-JDK 21 and Android SDK 37.2/build-tools 36.0.0 are required. With mise, run `mise install` once. Set `ANDROID_HOME` or create an ignored `local.properties` with `sdk.dir=…`. The app targets Android 36 and supports Android 8.0+; the newer compile SDK satisfies current library requirements.
+JDK 21 and Android SDK 37.2/build-tools 36.0.0 are required. With mise, run `mise install` once. Set `ANDROID_HOME` or create an ignored `local.properties` with `sdk.dir=…`. The app targets Android 37 and supports Android 8.0+.
 
 ```sh
 ./gradlew spotlessCheck testDebugUnitTest :core:model:test lintDebug assembleDebug
