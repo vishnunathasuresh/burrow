@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <id>https://www.gutenberg.org/ebooks/search.opds/?query=crime</id>
+  <title>Books: crime</title>
+  <entry>
+    <id>https://www.gutenberg.org/ebooks/2554.opds</id>
+    <title>Crime and Punishment</title>
+    <content type="text">Fyodor Dostoyevsky</content>
+    <link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/2554.opds" />
+    <link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,ignored" />
+  </entry>
+</feed>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>urn:gutenberg:2554:2</id>
+    <title>Crime and Punishment</title>
+    <rights>Public domain in the USA.</rights>
+    <link rel="http://opds-spec.org/acquisition" type="application/epub+zip" href="https://attacker.example/2554.epub" />
+  </entry>
+</feed>
