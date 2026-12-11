@@ -1,0 +1,5 @@
+# 0002 — Format scope and source safety
+
+Accepted 2026-12-11. V1 includes customizable EPUB and DRM-free AZW3, basic PDF and M4B audio. The user permits an on-device derived EPUB reading copy while retaining AZW3 unchanged. Readium has no native AZW3 navigator: libmobi (LGPL-3.0-or-later) is a candidate parser, not proof of a complete faithful converter. Validate before choosing a pipeline; no Calibre/Python runtime or server is assumed.
+
+Z-Library is the requested first acquisition target; Mobilism is also requested and Anna's Archive follows later. Multiple domains are a configuration/security problem, not permission to trust arbitrary mirrors. Neither a search listing nor a third-party unofficial API establishes authorization to acquire a file. Official adapters require verified access and authorized acquisition. No account credentials are bundled, logged or sent to an unverified alternate origin. Mirror validation and any credential-handling changes need independent security review.
