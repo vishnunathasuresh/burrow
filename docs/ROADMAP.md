@@ -14,7 +14,7 @@ Readium EPUB imports, locators/restoration, bookmarks/annotations, themes/fonts/
 
 ## M3: richer catalogue and acquisition
 
-Optional Hardcover native OAuth/PKCE with registered public client ID, live series/trending/imagery tests and explicit cache policy. Independent source contract and edition matching, OPDS1/2, acquisition queue. Z-Library and Anna's Archive are first-priority provider research targets in parallel with Mobilism and other candidates; release any integration only after maintainable permitted access and per-result authorization are verified. Explicit mirror configuration; no cross-host credential forwarding. Add an optional provider-support reminder to onboarding only after provider identity and support links are verified. No silent source substitution.
+Optional Hardcover native OAuth/PKCE with registered public client ID, live series/trending/imagery tests and explicit cache policy. Independent source contract and edition matching, OPDS1/2, acquisition queue. Z-Library and Anna's Archive are first-priority provider research targets in parallel with Mobilism and other candidates; release any integration only after maintainable permitted access and per-result authorization are verified. Explicit mirror configuration; no cross-host credential forwarding. No silent source substitution.
 
 ## M4: audio
 
