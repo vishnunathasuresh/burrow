@@ -1,10 +1,14 @@
 # Roadmap
 
-## M0–M1: foundation and first real catalogue slice — current
+## M0–M1: foundation and first real catalogue slice — complete
 
-Research/provenance, GPL license, build/version catalogue, CI, native design tokens and four-destination shell. Open Library cover-led rows/search/pagination, real details, Room cache/readlist, offline reopening and one actual ordered series. Verify with deterministic tests and Android interaction. Stop at these acceptance criteria.
+Research/provenance, GPL license, build/version catalogue, CI, native design tokens and four-destination shell. Open Library cover-led rows/search/pagination, real details, Room cache/readlist, offline reopening and one actual ordered series. Deterministic tests and hosted Android interaction checks pass. APK artifact is produced in CI. The supplied Kotlin/Compose starter informed the UI while its unsafe or fabricated backend behavior was excluded.
 
-## M2: reader and safe import
+## M2: source safety prototype and reader/import — in progress
+
+A pure JVM acquisition contract/prototype exists in `data:providers`, separate from the app: bounded provider fan-out, LibriVox metadata parsing, experimental explicit-origin Z-Library EAPI search/link resolution, disabled pending Mobilism placeholder, private-path download validation and format envelope checks. It has unit tests only and is not wired to the app. It does not make provider availability or authorization claims. Do not release its Z-Library adapter until terms and per-result authorization are verified. Build the durable import/job/UI path only after that gate.
+
+## M2 reader and safe import
 
 Readium EPUB imports, locators/restoration, bookmarks/annotations, themes/fonts/spacing. AZW3 local parsing → derived EPUB feasibility spike (original retained); test varied real DRM-free fixtures before promising fidelity. Basic PDF viewer, page navigation/zoom/resume. Harden untrusted files and interrupted imports. Do not delay this work on unresolved source integrations.
 
