@@ -4,9 +4,9 @@
 
 Research/provenance, GPL license, build/version catalogue, CI, native design tokens and four-destination shell. Open Library cover-led rows/search/pagination, real details, Room cache/readlist, offline reopening and one actual ordered series. Deterministic tests and hosted Android interaction checks pass. APK artifact is produced in CI. The supplied Kotlin/Compose starter informed the UI while its unsafe or fabricated backend behavior was excluded.
 
-## M2: source safety prototype and reader/import — in progress
+## M2: source integration and reader/import — in progress
 
-A pure JVM acquisition contract/prototype exists in `data:providers`, separate from the app: bounded provider fan-out, LibriVox metadata parsing, experimental explicit-origin Z-Library EAPI search/link resolution, disabled pending Mobilism placeholder, private-path download validation and format envelope checks. It has unit tests only and is not wired to the app. It does not make provider availability or authorization claims. Do not release its Z-Library adapter until terms and per-result authorization are verified. Build the durable import/job/UI path only after that gate.
+The app wires on-demand Gutenberg OPDS search, selected EPUB link resolution, rights confirmation and validated export through Android's document picker. LibriVox search surfaces its actual chaptered MP3 format but does not claim M4B playback. Z-Library remains outside app registration because terms, supported access and per-result authorization are not verified; Mobilism has no verified endpoint. The transfer is foreground-only and the EPUB is not yet in Burrow's local library. Continue with durable imports/jobs, reader integration and audiobook playback. Gutenberg's public OPDS feed is expected to sunset in 2027; keep a replacement path available.
 
 ## M2 reader and safe import
 

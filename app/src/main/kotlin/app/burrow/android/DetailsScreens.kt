@@ -10,6 +10,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.burrow.core.model.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailsScreen(
@@ -25,6 +26,17 @@ fun DetailsScreen(
     val saved by model.saved.collectAsStateWithLifecycle()
     val work = resource.data
     val isSaved = work?.let { w -> saved.any { it.work.id == w.id } } == true
+    DisposableEffect(work?.id) {
+        work?.let(model::activateEditionWork)
+        onDispose { work?.let { model.deactivateEditionWork(it.id.toString()) } }
+    }
+    val documentPicker =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+        ) { directory ->
+            if (directory != null) model.downloadPendingPublication(directory)
+            else model.cancelPublicationDownload()
+        }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -113,6 +125,12 @@ fun DetailsScreen(
                     item { MetadataLine("Languages", work.languages.joinToString()) }
                 work.editionCount?.let { item { MetadataLine("Recorded editions", it.toString()) } }
                 item { MetadataLine("Metadata source", "Open Library") }
+                item {
+                    EditionSourcesSection(model, work) { candidate ->
+                        model.preparePublicationDownload(candidate)
+                        documentPicker.launch(null)
+                    }
+                }
                 if (work.series.isNotEmpty())
                     item {
                         Column(
@@ -156,6 +174,155 @@ fun DetailsScreen(
                         )
                     }
             }
+    }
+}
+
+@Composable
+private fun EditionSourcesSection(
+    model: BurrowViewModel,
+    work: Work,
+    requestFolder: (EditionCandidate) -> Unit,
+) {
+    val editionState by model.editionSearch.collectAsStateWithLifecycle()
+    val state = editionState?.takeIf { it.workId == work.id.toString() }
+    val search = state?.results ?: Resource()
+    var consentCandidate by remember { mutableStateOf<EditionCandidate?>(null) }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Find an edition", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Search Project Gutenberg for eligible ebooks and LibriVox for public-domain audio. " +
+                "Sources are checked only when you ask.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = { model.findEditions(work) },
+            enabled = !search.refreshing,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(if (search.refreshing) "Searching sources…" else "Find editions")
+        }
+        search.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        state?.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (state?.downloadingKey != null)
+            Text(
+                "Downloading and validating the selected EPUB…",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        search.data?.let { results ->
+            if (results.isEmpty()) Text("No enabled sources returned a match.")
+            results.forEach { result ->
+                val provider =
+                    model.acquisitionProviders.firstOrNull { it.info.id == result.sourceId }
+                val providerName = provider?.info?.name ?: result.sourceId
+                val canResolve =
+                    provider?.info?.capabilities?.contains(SourceCapability.RESOLVE) == true
+                Text(providerName, style = MaterialTheme.typography.titleMedium)
+                result.error?.let {
+                    Text(
+                        "This source could not be searched right now.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                result.candidates.forEach { candidate ->
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant,
+                                MaterialTheme.shapes.medium,
+                            )
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(candidate.title, style = MaterialTheme.typography.titleSmall)
+                        if (candidate.authors.isNotEmpty())
+                            Text(
+                                candidate.authors.joinToString(),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        val format =
+                            when (candidate.format) {
+                                EditionFormat.UNKNOWN -> "Format not yet confirmed"
+                                EditionFormat.MP3 -> "Chaptered MP3 · not M4B"
+                                else -> candidate.format.name
+                            }
+                        Text(format, style = MaterialTheme.typography.labelMedium)
+                        if (candidate.chapters.isNotEmpty())
+                            Text(
+                                "${candidate.chapters.size} audio chapters · playback is not available yet",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        val key = "${candidate.sourceId}:${candidate.sourceWorkId}"
+                        val resolvedCandidate = state?.resolvedCandidates?.get(key)
+                        if (candidate.format == EditionFormat.UNKNOWN && canResolve) {
+                            OutlinedButton(
+                                onClick = {
+                                    model.resolveEdition(work, candidate, EditionFormat.EPUB)
+                                },
+                                enabled = key !in state?.resolving.orEmpty(),
+                                modifier = Modifier.heightIn(min = 44.dp),
+                            ) {
+                                Text(
+                                    if (key in state?.resolving.orEmpty()) "Checking EPUB…"
+                                    else "Check EPUB"
+                                )
+                            }
+                        }
+                        if (resolvedCandidate != null) {
+                            Text(
+                                resolvedCandidate.attribution.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = { consentCandidate = resolvedCandidate },
+                                enabled = state?.downloadingKey == null,
+                                modifier = Modifier.heightIn(min = 44.dp),
+                            ) {
+                                Text("Download EPUB")
+                            }
+                        }
+                    }
+                }
+            }
+            if (results.none { it.error == null && it.candidates.isNotEmpty() })
+                Text(
+                    "A source listing is not the same as a verified downloadable edition. " +
+                        "Burrow checks formats and access before importing files.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+        }
+    }
+    consentCandidate?.let { candidate ->
+        AlertDialog(
+            onDismissRequest = { consentCandidate = null },
+            title = { Text("Confirm this edition") },
+            text = {
+                Text(
+                    "${candidate.attribution.orEmpty()}\n\n" +
+                        "Check the source's rights statement and confirm you are allowed to " +
+                        "access this edition where you live before saving it."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        consentCandidate = null
+                        requestFolder(candidate)
+                    }
+                ) {
+                    Text("I can access this edition")
+                }
+            },
+            dismissButton = { TextButton(onClick = { consentCandidate = null }) { Text("Cancel") } },
+        )
     }
 }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>urn:gutenberg:2554:2</id>
+    <title>Crime and Punishment</title>
+    <rights>Public domain in the USA.</rights>
+    <author><name>Fyodor Dostoyevsky</name></author>
+    <link rel="http://opds-spec.org/acquisition" type="application/epub+zip" title="EPUB (older e-readers, no images)" length="627089" href="https://www.gutenberg.org/ebooks/2554.epub.noimages" />
+    <link rel="http://opds-spec.org/acquisition" type="application/x-mobipocket-ebook" title="Kindle (no images)" length="874424" href="https://www.gutenberg.org/ebooks/2554.kindle.noimages" />
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="https://www.gutenberg.org/cache/epub/2554/pg2554.cover.medium.jpg" />
+  </entry>
+</feed>

@@ -4,7 +4,7 @@ Date: 2026-12-11
 
 ## Decision
 
-Create a pure JVM source prototype with bounded provider fan-out, explicit per-source status, provenance-bearing candidates, and a single bounded download-validation pipeline. Do not wire it into Android screens, persist source accounts, or ship Z-Library/Mobilism integrations until source terms, supported access methods, and per-edition authorization are verified.
+Create a pure JVM source prototype with bounded provider fan-out, explicit per-source status, provenance-bearing candidates, and a single bounded download-validation pipeline. Do not wire Z-Library or Mobilism into Android screens, persist their accounts, or ship those integrations until source terms, supported access methods, and per-edition authorization are verified. This restriction does not prevent separately researched public-domain catalogues from being integrated with their own verified contracts.
 
 Z-Library search is limited to an explicit HTTPS origin supplied by the user. Search results are low confidence and contain no direct download URL; link resolution happens only after the user selects a result. Credentials, cross-origin cookies, automatic mirror discovery, challenge workarounds, and redirects are excluded. Mobilism remains a pending entry with no invented endpoint. LibriVox chapter/ZIP metadata is not represented as M4B availability.
 

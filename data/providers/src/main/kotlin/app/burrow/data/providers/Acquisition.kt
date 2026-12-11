@@ -4,6 +4,7 @@ import app.burrow.core.model.AcquisitionError
 import app.burrow.core.model.AcquisitionQuery
 import app.burrow.core.model.AcquisitionSourceInfo
 import app.burrow.core.model.EditionCandidate
+import app.burrow.core.model.EditionFormat
 import app.burrow.core.model.SourceErrorKind
 import app.burrow.core.model.SourceSearchResult
 import java.io.IOException
@@ -67,6 +68,11 @@ interface AcquisitionProvider {
     suspend fun search(query: AcquisitionQuery): List<EditionCandidate>
 }
 
+/** A source may defer link discovery until the user selects a specific edition and format. */
+interface AcquisitionLinkResolver {
+    suspend fun resolve(candidate: EditionCandidate, format: EditionFormat): EditionCandidate
+}
+
 /** Concurrent bounded fan-out: each provider failure becomes a row-level result. */
 class AcquisitionEngine(
     providers: List<AcquisitionProvider>,
@@ -127,6 +133,22 @@ class AcquisitionEngine(
 
     suspend fun search(query: AcquisitionQuery): List<SourceSearchResult> =
         searchIncremental(query).toList()
+
+    suspend fun resolve(candidate: EditionCandidate, format: EditionFormat): EditionCandidate {
+        val provider =
+            providers.firstOrNull { it.info.id == candidate.sourceId }
+                ?: throw ProviderException(
+                    SourceErrorKind.UNSUPPORTED,
+                    "Edition source is not enabled",
+                )
+        val resolver =
+            provider as? AcquisitionLinkResolver
+                ?: throw ProviderException(
+                    SourceErrorKind.UNSUPPORTED,
+                    "Source does not resolve download links",
+                )
+        return resolver.resolve(candidate, format)
+    }
 
     private fun classify(t: Throwable) =
         when (t) {

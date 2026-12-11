@@ -33,6 +33,7 @@ android {
 
 dependencies {
     implementation(project(":data:catalogue"))
+    implementation(project(":data:providers"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity)
     implementation(platform(libs.compose.bom))
