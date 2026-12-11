@@ -29,7 +29,7 @@ jobs:
       - name: Install build SDK
         run: sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
       - name: Verify
-        run: ./gradlew spotlessCheck :core:model:test testDebugUnitTest lintDebug assembleDebug :app:assembleDebugAndroidTest :data:catalogue:assembleDebugAndroidTest --console=plain
+        run: ./gradlew spotlessCheck :core:model:test :data:providers:test testDebugUnitTest lintDebug assembleDebug :app:assembleDebugAndroidTest :data:catalogue:assembleDebugAndroidTest --console=plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
