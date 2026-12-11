@@ -21,7 +21,7 @@ A personal, quiet literary space for discovering, saving, reading and listening 
 - Four destinations: Home, Discover, Library, Readlist. Settings and downloads remain secondary.
 - Nuvio's streaming-style interface closely applied to books: featured book, horizontal portrait-cover rows, metadata-first details, series navigation and secondary acquisition selection. Covers and rich catalogue data are product requirements.
 - Open Library guest discovery and saving. Optional Hardcover connection is a V1 goal for richer catalogues, series and available imagery, with no personal activity synchronization by default.
-- Z-Library first acquisition target; Mobilism also requested; Anna's Archive later. Multiple Z-Library domains need explicit mirror handling. Feasibility is unresolved; catalogue/import/reader work may proceed independently. FMHY is a research directory, not an acquisition API.
+- Z-Library first acquisition target; Mobilism also requested; Anna's Archive later. Multiple Z-Library domains need explicit mirror handling. Their app integrations remain blocked until supported access and per-file authorization are verified; an old experimental adapter stays outside app registration. FMHY is a research directory, not an acquisition API. Project Gutenberg OPDS EPUB acquisition and LibriVox chapter-MP3 discovery are the first separate public-source integrations.
 - V1 reading: EPUB and DRM-free AZW3 with themes, fonts, size and spacing, bookmarks/annotations and durable locators; basic PDF viewing; M4B audiobooks. Original AZW3 files remain unchanged; an explicit local derived reading copy is allowed after validation. MOBI is not a promised V1 format.
 - Books in any language; interface translations deferred. Preserve language, translator and edition distinctions.
 - Separate local profiles with independent personal state; first demo has one default profile, switching later.
@@ -32,7 +32,7 @@ Works, editions, actual files and personal activity are distinct. Readlists norm
 
 ## First milestone acceptance
 
-Discover a real book from Open Library, open details, save without downloading, close/reopen and find the entry offline. Browse one actual provider-backed ordered series. Production catalogues must never be fixture-backed. Reader, acquisition, playback and Hardcover login are subsequent bounded milestones within V1.
+Discover a real book from Open Library, open details, save without downloading, close/reopen and find the entry offline. Browse one actual provider-backed ordered series. Search Project Gutenberg from details, select a source edition, confirm local access rights and save a validated advertised EPUB through Android's document picker. Search LibriVox and accurately label chaptered MP3. Production catalogues must never be fixture-backed. Tracked local publication records, the in-app reader, M4B playback and Hardcover login remain subsequent bounded milestones within V1.
 
 ## Brand commitments
 
