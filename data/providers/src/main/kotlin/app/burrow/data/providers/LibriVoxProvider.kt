@@ -30,6 +30,7 @@ class LibriVoxProvider : AcquisitionProvider {
             "LibriVox",
             setOf(SourceCapability.SEARCH, SourceCapability.AUDIOBOOKS),
             SourceStatus.AVAILABLE,
+            "Catalog supplies chaptered MP3 tracks; this build does not bundle an M4B playback path",
         )
 
     override suspend fun search(query: AcquisitionQuery): List<EditionCandidate> {
@@ -64,7 +65,7 @@ class LibriVoxProvider : AcquisitionProvider {
                         AudioChapter(chapterTitle, null, audio)
                     }
                     .orEmpty()
-            // LibriVox exposes a ZIP archive of MP3 tracks, not a direct MP3/M4B artifact.
+            // The optional ZIP contains multiple MP3 tracks, not one supported M4B file.
             val authors =
                 book["authors"]
                     ?.jsonArray
@@ -79,7 +80,13 @@ class LibriVoxProvider : AcquisitionProvider {
                 sourceWorkId = id,
                 title = title,
                 authors = authors,
-                format = EditionFormat.UNKNOWN,
+                format =
+                    if (
+                        chapters.isNotEmpty() &&
+                            chapters.all { it.uri?.endsWith(".mp3", true) == true }
+                    )
+                        EditionFormat.MP3
+                    else EditionFormat.UNKNOWN,
                 language = book["language"]?.jsonPrimitive?.content,
                 matchConfidence = MatchConfidence.LOW,
                 downloadUri = null,

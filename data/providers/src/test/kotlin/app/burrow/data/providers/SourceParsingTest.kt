@@ -53,7 +53,7 @@ class SourceParsingTest {
     }
 
     @Test
-    fun librivoxZipIsNeverMislabelledAsMp3OrM4b() {
+    fun librivoxChapterTracksAreIdentifiedAsMp3NotM4bOrOneDownload() {
         val record =
             LibriVoxProvider()
                 .parseSearch(
@@ -65,7 +65,7 @@ class SourceParsingTest {
         }]}"""
                 )
                 .single()
-        assertEquals(EditionFormat.UNKNOWN, record.format)
+        assertEquals(EditionFormat.MP3, record.format)
         assertNull(record.downloadUri)
         assertEquals(listOf("A Reader"), record.authors)
         assertEquals("Chapter One", record.chapters.single().title)

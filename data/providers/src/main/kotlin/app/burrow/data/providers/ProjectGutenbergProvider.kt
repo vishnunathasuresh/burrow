@@ -25,7 +25,7 @@ import org.xml.sax.InputSource
 class ProjectGutenbergProvider(
     transport: OkHttpClient = defaultClient(),
     private val minimumRequestIntervalMillis: Long = 2_000,
-) : AcquisitionProvider {
+) : AcquisitionProvider, AcquisitionLinkResolver {
     private val client =
         transport
             .newBuilder()
@@ -37,7 +37,8 @@ class ProjectGutenbergProvider(
         AcquisitionSourceInfo(
             id = "project-gutenberg",
             name = "Project Gutenberg",
-            capabilities = setOf(SourceCapability.SEARCH, SourceCapability.RESOLVE),
+            capabilities =
+                setOf(SourceCapability.SEARCH, SourceCapability.RESOLVE, SourceCapability.DOWNLOAD),
             status = SourceStatus.AVAILABLE,
             statusMessage = "Public-domain catalog; copyright status varies by country",
         )
@@ -57,7 +58,10 @@ class ProjectGutenbergProvider(
     }
 
     /** Resolve one explicitly selected catalog record to a format link advertised in its feed. */
-    suspend fun resolve(candidate: EditionCandidate, format: EditionFormat): EditionCandidate {
+    override suspend fun resolve(
+        candidate: EditionCandidate,
+        format: EditionFormat,
+    ): EditionCandidate {
         require(candidate.sourceId == info.id) { "Edition belongs to another provider" }
         require(format == EditionFormat.EPUB || format == EditionFormat.AZW3) {
             "Project Gutenberg EPUB and AZW3 links are supported"
@@ -82,11 +86,12 @@ class ProjectGutenbergProvider(
             )
         }
         val resolved = parseAcquisition(get(detailUri), ebookId, format)
+        val directUri = resolveDirectDownload(resolved.uri, ebookId, format)
         return candidate.copy(
             sourceWorkId = "$ebookId:${format.name.lowercase()}",
             format = format,
             sizeBytes = resolved.length,
-            downloadUri = resolved.uri.toASCIIString(),
+            downloadUri = directUri.toASCIIString(),
             providerOrigin = ORIGIN,
             attribution = "Project Gutenberg ebook $ebookId; ${resolved.rights}",
         )
@@ -118,7 +123,7 @@ class ProjectGutenbergProvider(
                 authors = author?.let(::listOf).orEmpty(),
                 format = EditionFormat.UNKNOWN,
                 language = null,
-                matchConfidence = MatchConfidence.MEDIUM,
+                matchConfidence = MatchConfidence.LOW,
                 downloadUri = null,
                 metadataUri = detailUri.toASCIIString(),
                 attribution = "Project Gutenberg catalog record $id",
@@ -160,8 +165,92 @@ class ProjectGutenbergProvider(
                 )
         val href = matchingLink.getAttribute("href")
         val uri = safeOfficialUri(href, URI("$ORIGIN/ebooks/$ebookId.opds"))
+        if (!isAdvertisedFormatPath(uri, ebookId, format)) {
+            throw ProviderException(
+                SourceErrorKind.INVALID_RESPONSE,
+                "Project Gutenberg acquisition path does not match the selected ebook and format",
+            )
+        }
         val length = matchingLink.getAttribute("length").toLongOrNull()?.takeIf { it > 0 }
-        return AcquisitionLink(uri, length, rights.ifBlank { "Rights statement not supplied" })
+        return AcquisitionLink(
+            uri,
+            length,
+            rights.ifBlank { "No record-specific rights statement supplied" },
+        )
+    }
+
+    /** Resolve Gutenberg's known redirect to its direct cache file before the strict downloader. */
+    private suspend fun resolveDirectDownload(
+        uri: URI,
+        ebookId: String,
+        format: EditionFormat,
+    ): URI {
+        if (!isAdvertisedFormatPath(uri, ebookId, format)) {
+            throw ProviderException(
+                SourceErrorKind.INVALID_RESPONSE,
+                "Project Gutenberg advertised an unexpected file path",
+            )
+        }
+        paceRequests()
+        val request =
+            Request.Builder()
+                .url(uri.toASCIIString())
+                .head()
+                .header("User-Agent", USER_AGENT)
+                .build()
+        val response = executeBounded(client, request, 0)
+        val direct =
+            when (response.code) {
+                in 300..399 -> {
+                    val location =
+                        response.headers["Location"]
+                            ?: throw ProviderException(
+                                SourceErrorKind.INVALID_RESPONSE,
+                                "Project Gutenberg returned a redirect without a destination",
+                            )
+                    safeOfficialUri(location, uri)
+                }
+                in 200..299 -> uri
+                else ->
+                    throw ProviderException(
+                        SourceErrorKind.UNAVAILABLE,
+                        "Project Gutenberg could not verify the selected file (HTTP ${response.code})",
+                    )
+            }
+        if (!isDirectFilePath(direct, ebookId, format)) {
+            throw ProviderException(
+                SourceErrorKind.INVALID_RESPONSE,
+                "Project Gutenberg redirect does not match the selected ebook file",
+            )
+        }
+        return direct
+    }
+
+    internal fun isAdvertisedFormatPath(uri: URI, ebookId: String, format: EditionFormat): Boolean {
+        if (!isOfficialGutenbergUri(uri) || uri.rawQuery != null) return false
+        val path =
+            Regex(
+                "/ebooks/$ebookId\\.epub(?:3)?(?:\\.(?:images|noimages))?",
+                RegexOption.IGNORE_CASE,
+            )
+        return when (format) {
+            EditionFormat.EPUB -> path.matches(uri.path)
+            EditionFormat.AZW3 -> uri.path.equals("/ebooks/$ebookId.azw3", true)
+            else -> false
+        }
+    }
+
+    internal fun isDirectFilePath(uri: URI, ebookId: String, format: EditionFormat): Boolean {
+        if (!isOfficialGutenbergUri(uri) || uri.rawQuery != null) return false
+        return when (format) {
+            EditionFormat.EPUB ->
+                Regex("/cache/epub/$ebookId/pg$ebookId(?:-images)?\\.epub", RegexOption.IGNORE_CASE)
+                    .matches(uri.path)
+            EditionFormat.AZW3 ->
+                Regex("/cache/epub/$ebookId/pg$ebookId(?:-images)?\\.azw3", RegexOption.IGNORE_CASE)
+                    .matches(uri.path)
+            else -> false
+        }
     }
 
     private suspend fun get(uri: URI): String {

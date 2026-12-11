@@ -2,6 +2,7 @@ package app.burrow.data.providers
 
 import app.burrow.core.model.EditionFormat
 import app.burrow.core.model.SourceErrorKind
+import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -20,6 +21,7 @@ class ProjectGutenbergProviderTest {
         assertEquals("Crime and Punishment", candidate.title)
         assertEquals(listOf("Fyodor Dostoyevsky"), candidate.authors)
         assertEquals(EditionFormat.UNKNOWN, candidate.format)
+        assertEquals(app.burrow.core.model.MatchConfidence.LOW, candidate.matchConfidence)
         assertNull(candidate.downloadUri)
         assertEquals("https://www.gutenberg.org/ebooks/2554.opds", candidate.metadataUri)
     }
@@ -54,6 +56,60 @@ class ProjectGutenbergProviderTest {
         }
 
         assertEquals(SourceErrorKind.INVALID_RESPONSE, error.kind)
+    }
+
+    @Test
+    fun rejectsAcquisitionPathForAnotherEbook() {
+        val altered =
+            fixture("gutenberg-detail.opds")
+                .replace("/ebooks/2554.epub.noimages", "/ebooks/999.epub.noimages")
+        val error = expectProviderError {
+            provider.parseAcquisition(altered, "2554", EditionFormat.EPUB)
+        }
+
+        assertEquals(SourceErrorKind.INVALID_RESPONSE, error.kind)
+    }
+
+    @Test
+    fun acceptsOnlyBookBoundGutenbergRedirectPaths() {
+        assertTrue(
+            provider.isAdvertisedFormatPath(
+                URI("https://www.gutenberg.org/ebooks/2554.epub.noimages"),
+                "2554",
+                EditionFormat.EPUB,
+            )
+        )
+        assertTrue(
+            provider.isDirectFilePath(
+                URI("https://www.gutenberg.org/cache/epub/2554/pg2554.epub"),
+                "2554",
+                EditionFormat.EPUB,
+            )
+        )
+        assertTrue(
+            !provider.isDirectFilePath(
+                URI("https://www.gutenberg.org/cache/epub/999/pg999.epub"),
+                "2554",
+                EditionFormat.EPUB,
+            )
+        )
+        assertTrue(
+            !provider.isDirectFilePath(
+                URI("https://attacker.example/cache/epub/2554/pg2554.epub"),
+                "2554",
+                EditionFormat.EPUB,
+            )
+        )
+    }
+
+    @Test
+    fun missingRecordRightsAreNotReplacedWithCatalogWideClaim() {
+        val feed =
+            fixture("gutenberg-detail.opds")
+                .replace("<rights>Public domain in the USA.</rights>", "")
+        val result = provider.parseAcquisition(feed, "2554", EditionFormat.EPUB)
+
+        assertEquals("No record-specific rights statement supplied", result.rights)
     }
 
     @Test
