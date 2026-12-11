@@ -2,6 +2,10 @@ package app.burrow.android
 
 import android.app.Application
 import app.burrow.data.catalogue.*
+import app.burrow.data.providers.AcquisitionEngine
+import app.burrow.data.providers.AcquisitionProvider
+import app.burrow.data.providers.LibriVoxProvider
+import app.burrow.data.providers.ProjectGutenbergProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
@@ -17,6 +21,15 @@ class BurrowApplication : Application() {
     lateinit var preferences: ReadingPreferences
         private set
 
+    lateinit var acquisitionProviders: List<AcquisitionProvider>
+        private set
+
+    lateinit var acquisitionEngine: AcquisitionEngine
+        private set
+
+    lateinit var publicationAcquirer: PublicationAcquirer
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val client =
@@ -27,6 +40,9 @@ class BurrowApplication : Application() {
                 .followSslRedirects(false)
                 .build()
         repository = CatalogueRepository(BurrowDatabase.open(this), OpenLibraryProvider(client))
+        acquisitionProviders = listOf(ProjectGutenbergProvider(), LibriVoxProvider())
+        acquisitionEngine = AcquisitionEngine(acquisitionProviders)
+        publicationAcquirer = PublicationAcquirer(this)
         preferences = ReadingPreferences(this)
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)

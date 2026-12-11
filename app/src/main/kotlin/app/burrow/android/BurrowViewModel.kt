@@ -4,13 +4,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.burrow.core.model.*
 import app.burrow.data.catalogue.CatalogueRepository
+import app.burrow.data.providers.AcquisitionEngine
+import app.burrow.data.providers.AcquisitionProvider
+import app.burrow.data.providers.MobilismPendingProvider
+import app.burrow.data.providers.ProviderException
+import app.burrow.data.providers.ZLibraryEapiProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 class BurrowViewModel(
     val repository: CatalogueRepository,
     private val preferences: ReadingPreferences,
+    private val acquisitionEngine: AcquisitionEngine? = null,
+    val acquisitionProviders: List<AcquisitionProvider> = emptyList(),
+    private val publicationAcquirer: PublicationAcquirer? = null,
 ) : ViewModel() {
+    data class EditionSearchState(
+        val workId: String,
+        val results: Resource<List<SourceSearchResult>>,
+        val resolvedCandidates: Map<String, EditionCandidate> = emptyMap(),
+        val resolving: Set<String> = emptySet(),
+        val message: String? = null,
+        val downloadingKey: String? = null,
+    )
+
     val saved =
         repository.saved.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val savedSeries =
@@ -36,8 +53,13 @@ class BurrowViewModel(
     val loadingMore = mutableMore.asStateFlow()
     private val mutableMessage = MutableStateFlow<String?>(null)
     val message = mutableMessage.asStateFlow()
+    private val mutableEditionSearch = MutableStateFlow<EditionSearchState?>(null)
+    val editionSearch = mutableEditionSearch.asStateFlow()
     private var searchJob: Job? = null
     private var moreJob: Job? = null
+    private var editionSearchJob: Job? = null
+    private var activeEditionWorkId: String? = null
+    private var pendingDownload: EditionCandidate? = null
 
     init {
         homeCatalogues.forEach { loadRow(it) }
@@ -103,6 +125,185 @@ class BurrowViewModel(
             }
     }
 
+    fun activateEditionWork(work: Work) {
+        val workId = work.id.toString()
+        if (activeEditionWorkId == workId) return
+        editionSearchJob?.cancel()
+        activeEditionWorkId = workId
+        mutableEditionSearch.value = null
+    }
+
+    fun deactivateEditionWork(workId: String) {
+        if (activeEditionWorkId != workId) return
+        editionSearchJob?.cancel()
+        activeEditionWorkId = null
+        mutableEditionSearch.value = null
+    }
+
+    /**
+     * Query sources only after the user requests editions, and publish each source as it replies.
+     */
+    fun findEditions(work: Work) {
+        val engine = acquisitionEngine ?: return
+        activateEditionWork(work)
+        val workId = work.id.toString()
+        editionSearchJob?.cancel()
+        mutableEditionSearch.value =
+            EditionSearchState(workId, Resource(data = emptyList(), refreshing = true))
+        editionSearchJob =
+            viewModelScope.launch {
+                try {
+                    engine
+                        .searchIncremental(
+                            AcquisitionQuery(
+                                title = work.title,
+                                author = work.authors.firstOrNull(),
+                                language = work.languages.firstOrNull(),
+                            )
+                        )
+                        .collect { result ->
+                            if (activeEditionWorkId != workId) return@collect
+                            mutableEditionSearch.update { current ->
+                                val prior =
+                                    current
+                                        ?.takeIf { it.workId == workId }
+                                        ?.results
+                                        ?.data
+                                        .orEmpty()
+                                        .filterNot { it.sourceId == result.sourceId }
+                                EditionSearchState(
+                                    workId,
+                                    Resource(data = prior + result, refreshing = true),
+                                )
+                            }
+                        }
+                    if (activeEditionWorkId == workId)
+                        mutableEditionSearch.update { current ->
+                            current
+                                ?.takeIf { it.workId == workId }
+                                ?.copy(results = current.results.copy(refreshing = false))
+                        }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (activeEditionWorkId == workId)
+                        mutableEditionSearch.update { current ->
+                            current
+                                ?.takeIf { it.workId == workId }
+                                ?.copy(
+                                    results =
+                                        current.results.copy(
+                                            refreshing = false,
+                                            error =
+                                                "Couldn't search the enabled sources. Try again.",
+                                        )
+                                )
+                        }
+                }
+            }
+    }
+
+    fun resolveEdition(work: Work, candidate: EditionCandidate, format: EditionFormat) {
+        val engine = acquisitionEngine ?: return
+        val workId = work.id.toString()
+        if (activeEditionWorkId != workId) return
+        val key = candidate.key()
+        mutableEditionSearch.update { current ->
+            current
+                ?.takeIf { it.workId == workId }
+                ?.copy(resolving = current.resolving + key, message = null)
+        }
+        viewModelScope.launch {
+            try {
+                val resolved = engine.resolve(candidate, format)
+                if (activeEditionWorkId == workId)
+                    mutableEditionSearch.update { current ->
+                        current
+                            ?.takeIf { it.workId == workId }
+                            ?.copy(
+                                resolvedCandidates = current.resolvedCandidates + (key to resolved)
+                            )
+                    }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (activeEditionWorkId == workId) {
+                    val message =
+                        when (error) {
+                            is ProviderException ->
+                                when (error.kind) {
+                                    SourceErrorKind.UNSUPPORTED ->
+                                        "This edition does not advertise an EPUB file."
+                                    SourceErrorKind.INVALID_RESPONSE ->
+                                        "The source returned an invalid edition link."
+                                    else -> "The source could not be reached. Try again later."
+                                }
+                            else -> "The source could not be reached. Try again later."
+                        }
+                    mutableEditionSearch.update { current ->
+                        current?.takeIf { it.workId == workId }?.copy(message = message)
+                    }
+                }
+            } finally {
+                if (activeEditionWorkId == workId)
+                    mutableEditionSearch.update { current ->
+                        current
+                            ?.takeIf { it.workId == workId }
+                            ?.copy(resolving = current.resolving - key)
+                    }
+            }
+        }
+    }
+
+    fun preparePublicationDownload(candidate: EditionCandidate) {
+        pendingDownload = candidate
+    }
+
+    fun cancelPublicationDownload() {
+        pendingDownload = null
+    }
+
+    fun downloadPendingPublication(directory: android.net.Uri) {
+        val candidate = pendingDownload ?: return
+        val acquirer = publicationAcquirer ?: return
+        pendingDownload = null
+        val workId = activeEditionWorkId ?: return
+        val key = candidate.key()
+        mutableEditionSearch.update { current ->
+            current?.takeIf { it.workId == workId }?.copy(downloadingKey = key, message = null)
+        }
+        viewModelScope.launch {
+            try {
+                acquirer.download(candidate, directory, candidate.title)
+                if (activeEditionWorkId == workId)
+                    mutableEditionSearch.update { current ->
+                        current
+                            ?.takeIf { it.workId == workId }
+                            ?.copy(message = "Saved the validated EPUB in your chosen folder.")
+                    }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (activeEditionWorkId == workId)
+                    mutableEditionSearch.update { current ->
+                        current
+                            ?.takeIf { it.workId == workId }
+                            ?.copy(
+                                message =
+                                    "The EPUB could not be validated or saved. Nothing was replaced."
+                            )
+                    }
+            } finally {
+                if (activeEditionWorkId == workId)
+                    mutableEditionSearch.update { current ->
+                        current?.takeIf { it.workId == workId }?.copy(downloadingKey = null)
+                    }
+            }
+        }
+    }
+
+    private fun EditionCandidate.key() = "$sourceId:$sourceWorkId"
+
     fun toggle(work: Work) = action {
         if (saved.value.any { it.work.id == work.id }) repository.remove(work)
         else repository.save(work)
@@ -135,5 +336,8 @@ class BurrowViewModel(
 
     companion object {
         val homeCatalogues = listOf(Catalogue.TRENDING, Catalogue.FANTASY, Catalogue.FICTION)
+
+        /** Pending integrations stay visible for accurate source status, but are never queried. */
+        val pendingSourceProviders = listOf(ZLibraryEapiProvider(null), MobilismPendingProvider())
     }
 }

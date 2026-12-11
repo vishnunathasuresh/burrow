@@ -33,7 +33,15 @@ class MainActivity : ComponentActivity() {
                 viewModel(
                     factory =
                         viewModelFactory {
-                            initializer { BurrowViewModel(app.repository, app.preferences) }
+                            initializer {
+                                BurrowViewModel(
+                                    app.repository,
+                                    app.preferences,
+                                    app.acquisitionEngine,
+                                    app.acquisitionProviders,
+                                    app.publicationAcquirer,
+                                )
+                            }
                         }
                 )
             val mode by model.theme.collectAsStateWithLifecycle()

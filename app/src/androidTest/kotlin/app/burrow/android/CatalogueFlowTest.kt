@@ -15,6 +15,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.burrow.core.model.*
 import app.burrow.data.catalogue.BurrowDatabase
 import app.burrow.data.catalogue.CatalogueRepository
+import app.burrow.data.providers.AcquisitionEngine
+import app.burrow.data.providers.AcquisitionProvider
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,6 +34,7 @@ class CatalogueFlowTest {
     private lateinit var database: BurrowDatabase
     private lateinit var model: BurrowViewModel
     private lateinit var provider: FakeMetadataProvider
+    private lateinit var sourceProvider: FakeAcquisitionProvider
     private lateinit var dbName: String
     private val viewModelStore = ViewModelStore()
 
@@ -52,8 +55,14 @@ class CatalogueFlowTest {
         dbName = "burrow-ui-test-${UUID.randomUUID()}.db"
         database = BurrowDatabase.open(context, dbName)
         provider = FakeMetadataProvider(book)
+        sourceProvider = FakeAcquisitionProvider()
         model =
-            BurrowViewModel(CatalogueRepository(database, provider), ReadingPreferences(context))
+            BurrowViewModel(
+                CatalogueRepository(database, provider),
+                ReadingPreferences(context),
+                AcquisitionEngine(listOf(sourceProvider)),
+                listOf(sourceProvider),
+            )
         viewModelStore.put("catalogue-flow", model)
         compose.setContent { BurrowTheme(ThemeMode.LIGHT) { BurrowApp(model) } }
     }
@@ -91,6 +100,25 @@ class CatalogueFlowTest {
         assertEquals(ReadingState.WANT_TO_READ, reopened.single().state)
     }
 
+    @Test
+    fun detailsSearchesAcquisitionSourcesOnlyOnRequest() {
+        compose.onNodeWithText("Discover").performClick()
+        compose.onNodeWithText("Search books in any language").performTextInput("burrowed")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("The Burrowed Archive").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("The Burrowed Archive").performClick()
+        compose.onNodeWithText("Find editions").performClick()
+        compose.waitUntil(10_000) {
+            compose
+                .onAllNodesWithText("A sample authorized edition")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.onNodeWithText("Sample source").assertIsDisplayed()
+        compose.onNodeWithText("Format not yet confirmed").assertIsDisplayed()
+    }
+
     private class FakeMetadataProvider(private val work: Work) : MetadataProvider {
         override val id = "test"
 
@@ -104,5 +132,28 @@ class CatalogueFlowTest {
 
         override suspend fun series(key: String) =
             LiterarySeries(key, "The Archive", 1, listOf(work))
+    }
+
+    private class FakeAcquisitionProvider : AcquisitionProvider {
+        override val info =
+            AcquisitionSourceInfo(
+                id = "sample-source",
+                name = "Sample source",
+                capabilities = setOf(SourceCapability.SEARCH),
+                status = SourceStatus.AVAILABLE,
+            )
+
+        override suspend fun search(query: AcquisitionQuery) =
+            listOf(
+                EditionCandidate(
+                    sourceId = info.id,
+                    sourceWorkId = "edition-1",
+                    title = "A sample authorized edition",
+                    authors = listOf("A. Reader"),
+                    format = EditionFormat.UNKNOWN,
+                    matchConfidence = MatchConfidence.LOW,
+                    metadataUri = "https://example.org/book",
+                )
+            )
     }
 }

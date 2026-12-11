@@ -151,6 +151,34 @@ fun SettingsScreen(model: BurrowViewModel, back: () -> Unit) {
             )
         }
         HorizontalDivider()
+        Text("Sources", style = MaterialTheme.typography.titleLarge)
+        model.acquisitionProviders.forEach { source ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(source.info.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    source.info.statusMessage ?: source.info.status.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        BurrowViewModel.pendingSourceProviders.forEach { source ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(source.info.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    source.info.statusMessage ?: source.info.status.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            "Z-Library and Mobilism are not queried. Their supported access and authorization " +
+                "could not be verified. Burrow will not bypass logins or access challenges.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider()
         Text("Reading space", style = MaterialTheme.typography.titleLarge)
         Text("My reading space", style = MaterialTheme.typography.bodyLarge)
         Text(
