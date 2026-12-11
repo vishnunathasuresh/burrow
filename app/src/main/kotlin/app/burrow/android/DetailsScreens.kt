@@ -213,8 +213,7 @@ private fun EditionSourcesSection(
         Text("Find an edition", style = MaterialTheme.typography.titleLarge)
         Text(
             "Search Project Gutenberg for eligible ebooks and LibriVox for public-domain audio. " +
-                "Sources are checked only when you ask. A saved EPUB can then be shared to Kindle " +
-                "or another compatible reading app if it appears in Android’s share sheet.",
+                "Sources are checked only when you ask.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

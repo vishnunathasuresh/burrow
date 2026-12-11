@@ -6,7 +6,7 @@ Research/provenance, GPL license, build/version catalogue, CI, native design tok
 
 ## M2: source integration and reader/import — in progress
 
-The app wires on-demand Gutenberg OPDS search, selected EPUB link resolution, rights confirmation and validated export through Android's document picker. LibriVox search surfaces its actual chaptered MP3 format but does not claim M4B playback. Z-Library remains outside app registration because terms, supported access and per-result authorization are not verified; Mobilism has no verified endpoint. The transfer is foreground-only and the EPUB is not yet in Burrow's local library. Continue with durable imports/jobs, reader integration and audiobook playback. Gutenberg's public OPDS feed is expected to sunset in 2027; keep a replacement path available.
+The app wires on-demand Gutenberg OPDS search, selected EPUB link resolution, rights confirmation and validated export through Android's document picker. LibriVox search surfaces its actual chaptered MP3 format but does not claim M4B playback. Z-Library and Anna's Archive are parallel first-priority research targets, with Mobilism and other candidates continuing alongside them; they remain outside app registration until terms, supported access and per-result authorization are verified. The transfer is foreground-only and the EPUB is not yet in Burrow's local library. Continue with durable imports/jobs, reader integration and audiobook playback. Gutenberg's public OPDS feed is expected to sunset in 2027; keep a replacement path available.
 
 ## M2 reader and safe import
 
@@ -14,7 +14,7 @@ Readium EPUB imports, locators/restoration, bookmarks/annotations, themes/fonts/
 
 ## M3: richer catalogue and acquisition
 
-Optional Hardcover native OAuth/PKCE with registered public client ID, live series/trending/imagery tests and explicit cache policy. Independent source contract and edition matching, OPDS1/2, acquisition queue. Z-Library first requested adapter and Mobilism research targets; release only after maintainable permitted integration and per-result authorization are verified. Explicit mirror configuration; no cross-host credential forwarding. Anna's Archive later. No silent source substitution.
+Optional Hardcover native OAuth/PKCE with registered public client ID, live series/trending/imagery tests and explicit cache policy. Independent source contract and edition matching, OPDS1/2, acquisition queue. Z-Library and Anna's Archive are first-priority provider research targets in parallel with Mobilism and other candidates; release any integration only after maintainable permitted access and per-result authorization are verified. Explicit mirror configuration; no cross-host credential forwarding. Add an optional provider-support reminder to onboarding only after provider identity and support links are verified. No silent source substitution.
 
 ## M4: audio
 
