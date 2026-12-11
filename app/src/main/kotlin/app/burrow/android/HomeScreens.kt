@@ -11,10 +11,9 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,31 +50,15 @@ fun Header(onSettings: () -> Unit, onDiscover: (() -> Unit)? = null) {
     }
 }
 
-/** Small native arch mark adapted from the user supplied starter's Burrow logo treatment. */
+/** Tintable form of the supplied arch mark; vector geometry is shared with the launcher. */
 @Composable
 private fun BurrowArchMark(modifier: Modifier = Modifier) {
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val accent = MaterialTheme.colorScheme.secondary.copy(alpha = .4f)
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val back =
-            Path().apply {
-                moveTo(w * .35f, h * .9f)
-                lineTo(w * .35f, h * .48f)
-                cubicTo(w * .35f, h * .12f, w * .86f, h * .14f, w * .86f, h * .5f)
-                lineTo(w * .86f, h * .88f)
-            }
-        drawPath(back, accent, style = Stroke(w * .12f, cap = StrokeCap.Round))
-        val front =
-            Path().apply {
-                moveTo(w * .18f, h * .88f)
-                lineTo(w * .18f, h * .48f)
-                cubicTo(w * .18f, h * .14f, w * .68f, h * .14f, w * .68f, h * .5f)
-                lineTo(w * .68f, h * .9f)
-            }
-        drawPath(front, foreground, style = Stroke(w * .16f, cap = StrokeCap.Round))
-    }
+    Image(
+        painter = painterResource(R.drawable.burrow_mark),
+        contentDescription = null,
+        modifier = modifier,
+        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+    )
 }
 
 @Composable
