@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "app.burrow.data.catalogue"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -19,6 +19,10 @@ android {
 }
 
 room { schemaDirectory("$projectDir/schemas") }
+
+tasks.withType<Test>().configureEach {
+    systemProperty("burrow.liveSmoke", providers.gradleProperty("burrow.liveSmoke").orElse("false").get())
+}
 
 dependencies {
     api(project(":core:model"))

@@ -36,6 +36,7 @@ interface BurrowDao {
     @Transaction @Query("SELECT * FROM readlist WHERE profileId = :profile ORDER BY savedAt DESC") fun saved(profile: String): Flow<List<SavedWorkRecord>>
     @Query("SELECT * FROM response_cache WHERE `key` = :key") suspend fun cache(key: String): CacheEntity?
     @Upsert suspend fun cache(response: CacheEntity)
+    @Query("DELETE FROM response_cache WHERE `key` NOT IN (SELECT `key` FROM response_cache ORDER BY fetchedAt DESC, `key` LIMIT 500)") suspend fun pruneCache()
     @Upsert suspend fun saveSeries(series: SavedSeriesEntity)
     @Query("DELETE FROM saved_series WHERE profileId = :profile AND seriesKey = :key") suspend fun removeSeries(profile: String, key: String)
     @Query("SELECT * FROM saved_series WHERE profileId = :profile ORDER BY savedAt DESC") fun savedSeries(profile: String): Flow<List<SavedSeriesEntity>>

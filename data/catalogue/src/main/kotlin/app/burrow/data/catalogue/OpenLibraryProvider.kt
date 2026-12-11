@@ -16,11 +16,12 @@ import okio.Buffer
 import kotlin.coroutines.resumeWithException
 
 class OpenLibraryProvider(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val baseUrl: HttpUrl = "https://openlibrary.org/".toHttpUrl(),
     private val intervalMillis: Long = 1_000,
 ) : MetadataProvider {
     override val id = "openlibrary"
+    private val client = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
     private val gate = Mutex()
     private var lastRequestNanos = 0L
     private val authorNames = ConcurrentHashMap<String, String>()
@@ -66,17 +67,25 @@ class OpenLibraryProvider(
         }
         val url = baseUrl.newBuilder().addEncodedPathSegments(path).apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }.build()
         val request = Request.Builder().url(url).header("User-Agent", "Burrow/0.1 (https://github.com/vishnunathasuresh/burrow)").header("Accept", "application/json").build()
-        val response = suspendCancellableCoroutine { continuation ->
+        suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(e) }
                 override fun onResponse(call: Call, response: Response) {
-                    continuation.resume(response) { _, resource, _ -> resource.close() }
+                    try {
+                        val body = readBody(response)
+                        if (continuation.isActive) continuation.resume(body) { _, _, _ -> }
+                    } catch (error: Exception) {
+                        response.close()
+                        if (continuation.isActive) continuation.resumeWithException(error)
+                    }
                 }
             })
         }
-        response.use {
+    }
+
+    private fun readBody(response: Response): String = response.use {
             if (!it.isSuccessful) throw IOException(if (it.code == 429) "Open Library is busy. Try again later." else "Open Library returned HTTP ${it.code}.")
             val body = it.body
             if (body.contentLength() > MAX_RESPONSE_BYTES) throw IOException("Catalogue response exceeds the size limit")
@@ -86,7 +95,6 @@ class OpenLibraryProvider(
                 if (buffer.size > MAX_RESPONSE_BYTES) throw IOException("Catalogue response exceeds the size limit")
             }
             buffer.readUtf8()
-        }
     }
 
     companion object {

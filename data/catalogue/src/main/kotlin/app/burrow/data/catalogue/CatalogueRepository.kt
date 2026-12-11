@@ -31,7 +31,7 @@ class CatalogueRepository(
         val known = dao.work(Work(key, "").id)?.let(::decodeWork)
         if (known != null) emit(Resource(data = known, refreshing = !known.detailed || refresh))
         cached("${provider.id}:details:$key", refresh) { remember(provider.details(key)) }.collect { state ->
-            emit(state.copy(data = state.data ?: known))
+            emit(state.copy(data = state.data ?: known, stale = state.stale || (state.error != null && known != null)))
         }
     }
 
@@ -74,6 +74,7 @@ class CatalogueRepository(
         try {
             val result = fetch()
             dao.cache(CacheEntity(key, json.encodeToString(result), now()))
+            dao.pruneCache()
             emit(Resource(result))
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {

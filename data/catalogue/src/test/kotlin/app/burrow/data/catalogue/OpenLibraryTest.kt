@@ -72,6 +72,23 @@ class OpenLibraryTest {
         }
     }
 
+    @Test fun cancellationAfterHeadersClosesTheActiveBodyRead() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().body(fixture("search")).bodyDelay(4, TimeUnit.SECONDS).build())
+            server.start()
+            val client = OkHttpClient()
+            val provider = OpenLibraryProvider(client, server.url("/"), 0)
+            val request = launch { provider.search("book") }
+            withContext(Dispatchers.IO) { assertNotNull(server.takeRequest(2, TimeUnit.SECONDS)) }
+            delay(100)
+            request.cancelAndJoin()
+            withTimeout(1_000) {
+                while (client.dispatcher.runningCallsCount() != 0) delay(10)
+            }
+            assertEquals(0, client.dispatcher.runningCallsCount())
+        }
+    }
+
     @Test fun foreignPathsCannotBeUsedAsWorkEndpoints() = runBlocking {
         try { OpenLibraryProvider(OkHttpClient()).details("https://other.invalid/steal"); fail("Expected rejection") }
         catch (_: IllegalArgumentException) { }

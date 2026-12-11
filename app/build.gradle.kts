@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.burrow.android"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "app.burrow.android"
         minSdk = 26

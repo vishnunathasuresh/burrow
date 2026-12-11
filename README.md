@@ -6,7 +6,7 @@ Burrow is in its first foundation milestone: real Open Library discovery, cover-
 
 ## Build
 
-JDK 21 and Android SDK 36/build-tools 36.0.0 are required. With mise, run `mise install` once. Set `ANDROID_HOME` or create an ignored `local.properties` with `sdk.dir=…`.
+JDK 21 and Android SDK 37.2/build-tools 36.0.0 are required. With mise, run `mise install` once. Set `ANDROID_HOME` or create an ignored `local.properties` with `sdk.dir=…`. The app targets Android 36 and supports Android 8.0+; the newer compile SDK satisfies current library requirements.
 
 ```sh
 ./gradlew spotlessCheck testDebugUnitTest :core:model:test lintDebug assembleDebug
