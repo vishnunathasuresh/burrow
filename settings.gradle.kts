@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Burrow"
 
-include(":app", ":core:model", ":data:catalogue")
+include(":app", ":core:model", ":data:catalogue", ":data:providers")
