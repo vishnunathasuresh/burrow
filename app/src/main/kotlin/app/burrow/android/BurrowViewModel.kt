@@ -263,7 +263,10 @@ class BurrowViewModel(
         pendingDownload = null
     }
 
-    fun downloadPendingPublication(directory: android.net.Uri) {
+    fun downloadPendingPublication(
+        directory: android.net.Uri,
+        onSaved: (android.net.Uri) -> Unit = {},
+    ) {
         val candidate = pendingDownload ?: return
         val acquirer = publicationAcquirer ?: return
         pendingDownload = null
@@ -274,13 +277,17 @@ class BurrowViewModel(
         }
         viewModelScope.launch {
             try {
-                acquirer.download(candidate, directory, candidate.title)
+                val savedUri = acquirer.download(candidate, directory, candidate.title)
                 if (activeEditionWorkId == workId)
                     mutableEditionSearch.update { current ->
                         current
                             ?.takeIf { it.workId == workId }
-                            ?.copy(message = "Saved the validated EPUB in your chosen folder.")
+                            ?.copy(
+                                message =
+                                    "Saved the validated EPUB. Choose a compatible reader to share it."
+                            )
                     }
+                onSaved(savedUri)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

@@ -18,7 +18,7 @@ class PublicationAcquirer(context: Context) {
     private val appContext = context.applicationContext
     private val downloader = AuthorizedDownloader()
 
-    suspend fun download(candidate: EditionCandidate, directory: Uri, displayName: String) {
+    suspend fun download(candidate: EditionCandidate, directory: Uri, displayName: String): Uri {
         require(directory.scheme == "content") { "Choose a document provider folder" }
         val sourceUrl =
             requireNotNull(candidate.downloadUri) { "Resolve the selected edition first" }
@@ -32,7 +32,7 @@ class PublicationAcquirer(context: Context) {
                 resolvedDownloadUri = sourceUrl,
                 providerOrigin = candidate.providerOrigin,
             )
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val suffix =
                 when (candidate.format) {
                     app.burrow.core.model.EditionFormat.EPUB -> "epub"
@@ -90,6 +90,7 @@ class PublicationAcquirer(context: Context) {
                     runCatching { DocumentsContract.deleteDocument(resolver, created) }
                     throw error
                 }
+                created
             } finally {
                 temporary.delete()
             }

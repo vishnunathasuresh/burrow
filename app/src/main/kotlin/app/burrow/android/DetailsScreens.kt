@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.burrow.core.model.*
@@ -19,6 +20,7 @@ fun DetailsScreen(
     back: () -> Unit,
     openSeries: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     var refresh by remember(key) { mutableIntStateOf(0) }
     val resource by
         remember(key, refresh) { model.repository.details(key, refresh > 0) }
@@ -34,7 +36,24 @@ fun DetailsScreen(
         androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
         ) { directory ->
-            if (directory != null) model.downloadPendingPublication(directory)
+            if (directory != null)
+                model.downloadPendingPublication(directory) { savedUri ->
+                    val sendIntent =
+                        android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "application/epub+zip"
+                            putExtra(android.content.Intent.EXTRA_STREAM, savedUri)
+                            clipData =
+                                android.content.ClipData.newUri(
+                                    context.contentResolver,
+                                    "EPUB book",
+                                    savedUri,
+                                )
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    context.startActivity(
+                        android.content.Intent.createChooser(sendIntent, "Send EPUB to a reader")
+                    )
+                }
             else model.cancelPublicationDownload()
         }
     Column(Modifier.fillMaxSize()) {
@@ -194,7 +213,8 @@ private fun EditionSourcesSection(
         Text("Find an edition", style = MaterialTheme.typography.titleLarge)
         Text(
             "Search Project Gutenberg for eligible ebooks and LibriVox for public-domain audio. " +
-                "Sources are checked only when you ask.",
+                "Sources are checked only when you ask. A saved EPUB can then be shared to Kindle " +
+                "or another compatible reading app if it appears in Android’s share sheet.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -285,7 +305,7 @@ private fun EditionSourcesSection(
                                 enabled = state?.downloadingKey == null,
                                 modifier = Modifier.heightIn(min = 44.dp),
                             ) {
-                                Text("Download EPUB")
+                                Text("Save EPUB & send to reader")
                             }
                         }
                     }
