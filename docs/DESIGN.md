@@ -20,4 +20,4 @@ Short, finite fades/size changes and spring-free calm transitions; system animat
 
 ## Assets
 
-Supplied PNGs are preserved byte-for-byte in assets/brand/originals. Adaptive and density-specific launcher icons come directly from the user-supplied starter; assets/icon.png preserves its foreground export. The in-app small Canvas arch adapts the starter's native mark for legibility. Physical-device motion and final icon legibility review remain polish work.
+Supplied PNGs are preserved byte-for-byte in assets/brand/originals and are the source for `scripts/generate_android_branding.py`. The script traces the white-on-transparent arch into one tight 66 dp VectorDrawable. Android adaptive icons place it on charcoal within the centered 66 dp safe zone and expose that same geometry as the themed monochrome layer. Legacy launcher PNGs are generated only for density compatibility; the app header uses the vector directly and tints it from the active light or dark theme. `t3code.json` points T3 Code to a white-on-charcoal export. Existing splash and overlay/bubble artwork is kept separate. Physical-device launcher mask and splash review remain a release check.
