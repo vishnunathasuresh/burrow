@@ -8,7 +8,8 @@ import org.junit.Test
 
 /** Explicit opt-in check; routine CI never calls third-party APIs. */
 class LiveCatalogueSmokeTest {
-    @Test fun realSearchDetailsAndOrderedSeries() {
+    @Test
+    fun realSearchDetailsAndOrderedSeries() {
         assumeTrue(System.getProperty("burrow.liveSmoke") == "true")
         runBlocking {
             val provider = OpenLibraryProvider(OkHttpClient())
@@ -20,7 +21,9 @@ class LiveCatalogueSmokeTest {
             val first = provider.details(series.works.first().key)
             assertEquals("1", first.series.first { it.key == series.key }.position)
             assertTrue(first.authors.isNotEmpty())
-            println("LIVE Open Library: ${results.works.size} search results; ${series.title}, ${series.works.size} recorded members; first ${first.title}, position 1.")
+            println(
+                "LIVE Open Library: ${results.works.size} search results; ${series.title}, ${series.works.size} recorded members; first ${first.title}, position 1."
+            )
         }
     }
 }

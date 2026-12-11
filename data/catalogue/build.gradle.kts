@@ -21,7 +21,10 @@ android {
 room { schemaDirectory("$projectDir/schemas") }
 
 tasks.withType<Test>().configureEach {
-    systemProperty("burrow.liveSmoke", providers.gradleProperty("burrow.liveSmoke").orElse("false").get())
+    systemProperty(
+        "burrow.liveSmoke",
+        providers.gradleProperty("burrow.liveSmoke").orElse("false").get(),
+    )
 }
 
 dependencies {

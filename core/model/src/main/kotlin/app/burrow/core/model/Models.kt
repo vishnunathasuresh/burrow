@@ -20,8 +20,14 @@ data class Work(
     val provider: String = "openlibrary",
     val detailed: Boolean = false,
 ) {
-    val id: String get() = UUID.nameUUIDFromBytes("$provider:$key".toByteArray(Charsets.UTF_8)).toString()
-    val coverUrl: String? get() = coverId?.takeIf { it > 0 }?.let { "https://covers.openlibrary.org/b/id/$it-L.jpg?default=false" }
+    val id: String
+        get() = UUID.nameUUIDFromBytes("$provider:$key".toByteArray(Charsets.UTF_8)).toString()
+
+    val coverUrl: String?
+        get() =
+            coverId
+                ?.takeIf { it > 0 }
+                ?.let { "https://covers.openlibrary.org/b/id/$it-L.jpg?default=false" }
 
     fun merge(incoming: Work): Work {
         require(id == incoming.id) { "Uncertain identities must not be merged" }
@@ -42,9 +48,15 @@ data class Work(
 @Serializable data class SeriesMembership(val key: String, val position: String? = null)
 
 @Serializable
-data class LiterarySeries(val key: String, val title: String, val recordedCount: Int, val works: List<Work>)
+data class LiterarySeries(
+    val key: String,
+    val title: String,
+    val recordedCount: Int,
+    val works: List<Work>,
+)
 
-@Serializable data class CataloguePage(val works: List<Work>, val hasMore: Boolean = false, val page: Int = 1)
+@Serializable
+data class CataloguePage(val works: List<Work>, val hasMore: Boolean = false, val page: Int = 1)
 
 enum class ReadingState(val label: String) {
     WANT_TO_READ("Want to read"),
@@ -56,7 +68,12 @@ enum class ReadingState(val label: String) {
 
 data class SavedWork(val work: Work, val state: ReadingState, val savedAt: Long)
 
-data class Resource<T>(val data: T? = null, val refreshing: Boolean = false, val stale: Boolean = false, val error: String? = null)
+data class Resource<T>(
+    val data: T? = null,
+    val refreshing: Boolean = false,
+    val stale: Boolean = false,
+    val error: String? = null,
+)
 
 enum class Catalogue(val label: String, val query: String?) {
     TRENDING("Trending on Open Library", null),
@@ -67,4 +84,7 @@ enum class Catalogue(val label: String, val query: String?) {
 }
 
 fun normalizedTitle(value: String): String =
-    Normalizer.normalize(value, Normalizer.Form.NFKC).trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    Normalizer.normalize(value, Normalizer.Form.NFKC)
+        .trim()
+        .lowercase(Locale.ROOT)
+        .replace(Regex("\\s+"), " ")

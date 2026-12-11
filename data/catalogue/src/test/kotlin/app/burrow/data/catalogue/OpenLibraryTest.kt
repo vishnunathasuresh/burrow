@@ -11,9 +11,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OpenLibraryTest {
-    private fun fixture(name: String) = requireNotNull(javaClass.getResource("/$name.json")).readText()
+    private fun fixture(name: String) =
+        requireNotNull(javaClass.getResource("/$name.json")).readText()
 
-    @Test fun searchParsesRealShapeAndSkipsMalformedIdentities() {
+    @Test
+    fun searchParsesRealShapeAndSkipsMalformedIdentities() {
         val page = OpenLibraryJson.page(fixture("search"), 1)
         assertEquals(listOf("The Clockwise Man"), page.works.map { it.title })
         assertEquals(listOf("Justin Richards"), page.works.single().authors)
@@ -21,22 +23,39 @@ class OpenLibraryTest {
         assertTrue(page.works.single().coverUrl!!.contains("375083-L.jpg"))
     }
 
-    @Test fun descriptionSupportsObjectAndUnknownOrMissingFields() {
+    @Test
+    fun descriptionSupportsObjectAndUnknownOrMissingFields() {
         val work = OpenLibraryJson.work("/works/OL5709594W", fixture("work"), emptyList())
         assertEquals("An adventure through time.", work.description)
         assertEquals(SeriesMembership("/series/OL327402L", "1"), work.series.single())
-        assertNull(OpenLibraryJson.work("/works/OL1W", """{"title":"كتاب"}""", emptyList()).description)
-        assertEquals("Text", OpenLibraryJson.work("/works/OL1W", """{"title":"Book","description":"Text"}""", emptyList()).description)
+        assertNull(
+            OpenLibraryJson.work("/works/OL1W", """{"title":"كتاب"}""", emptyList()).description
+        )
+        assertEquals(
+            "Text",
+            OpenLibraryJson.work(
+                    "/works/OL1W",
+                    """{"title":"Book","description":"Text"}""",
+                    emptyList(),
+                )
+                .description,
+        )
     }
 
-    @Test fun seriesPreservesProviderOrderWithoutInventingPositions() {
-        val series = OpenLibraryJson.series("/series/OL327402L", fixture("series"), fixture("members"))
+    @Test
+    fun seriesPreservesProviderOrderWithoutInventingPositions() {
+        val series =
+            OpenLibraryJson.series("/series/OL327402L", fixture("series"), fixture("members"))
         assertEquals(26, series.recordedCount)
-        assertEquals(listOf("The Clockwise Man", "The Monsters Inside"), series.works.map { it.title })
+        assertEquals(
+            listOf("The Clockwise Man", "The Monsters Inside"),
+            series.works.map { it.title },
+        )
         assertTrue(series.works.all { it.series.isEmpty() })
     }
 
-    @Test fun encodedSearchUsesBatchFieldsAndPagination() = runBlocking {
+    @Test
+    fun encodedSearchUsesBatchFieldsAndPagination() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().body(fixture("search")).build())
             server.start()
@@ -49,20 +68,30 @@ class OpenLibraryTest {
         }
     }
 
-    @Test fun failureDoesNotPoisonSubsequentRequest() = runBlocking {
+    @Test
+    fun failureDoesNotPoisonSubsequentRequest() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().code(503).build())
             server.enqueue(MockResponse.Builder().body(fixture("search")).build())
             server.start()
             val provider = OpenLibraryProvider(OkHttpClient(), server.url("/"), 0)
-            try { provider.search("book"); fail("Expected network failure") } catch (_: IOException) { }
+            try {
+                provider.search("book")
+                fail("Expected network failure")
+            } catch (_: IOException) {}
             assertEquals(1, provider.search("book").works.size)
         }
     }
 
-    @Test fun callerCancellationReleasesNetworkRequest() = runBlocking {
+    @Test
+    fun callerCancellationReleasesNetworkRequest() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse.Builder().body(fixture("search")).headersDelay(2, TimeUnit.SECONDS).build())
+            server.enqueue(
+                MockResponse.Builder()
+                    .body(fixture("search"))
+                    .headersDelay(2, TimeUnit.SECONDS)
+                    .build()
+            )
             server.start()
             val provider = OpenLibraryProvider(OkHttpClient(), server.url("/"), 0)
             val request = launch { provider.search("book") }
@@ -72,9 +101,15 @@ class OpenLibraryTest {
         }
     }
 
-    @Test fun cancellationAfterHeadersClosesTheActiveBodyRead() = runBlocking {
+    @Test
+    fun cancellationAfterHeadersClosesTheActiveBodyRead() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse.Builder().body(fixture("search")).bodyDelay(4, TimeUnit.SECONDS).build())
+            server.enqueue(
+                MockResponse.Builder()
+                    .body(fixture("search"))
+                    .bodyDelay(4, TimeUnit.SECONDS)
+                    .build()
+            )
             server.start()
             val client = OkHttpClient()
             val provider = OpenLibraryProvider(client, server.url("/"), 0)
@@ -82,15 +117,16 @@ class OpenLibraryTest {
             withContext(Dispatchers.IO) { assertNotNull(server.takeRequest(2, TimeUnit.SECONDS)) }
             delay(100)
             request.cancelAndJoin()
-            withTimeout(1_000) {
-                while (client.dispatcher.runningCallsCount() != 0) delay(10)
-            }
+            withTimeout(1_000) { while (client.dispatcher.runningCallsCount() != 0) delay(10) }
             assertEquals(0, client.dispatcher.runningCallsCount())
         }
     }
 
-    @Test fun foreignPathsCannotBeUsedAsWorkEndpoints() = runBlocking {
-        try { OpenLibraryProvider(OkHttpClient()).details("https://other.invalid/steal"); fail("Expected rejection") }
-        catch (_: IllegalArgumentException) { }
+    @Test
+    fun foreignPathsCannotBeUsedAsWorkEndpoints() = runBlocking {
+        try {
+            OpenLibraryProvider(OkHttpClient()).details("https://other.invalid/steal")
+            fail("Expected rejection")
+        } catch (_: IllegalArgumentException) {}
     }
 }
